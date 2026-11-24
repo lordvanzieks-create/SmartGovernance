@@ -160,14 +160,17 @@ public class Main extends Application {
         keperluanArea.setMaxHeight(90);
 
         Label detailLabel = new Label("Semester");
+        detailLabel.getStyleClass().add("field-label");
+
+        VBox detailInput = new VBox(5, detailLabel, detailField);
 
         VBox form = new VBox(10,
-                buatInput("Nama Mahasiswa", namaField),
-                buatInput("NPM", npmField),
-                buatInput("Jenis Surat", jenisSuratCombo),
-                buatInput("Semester", detailField),
-                buatInput("Keperluan", keperluanArea)
-        );
+        buatInput("Nama Mahasiswa", namaField),
+        buatInput("NPM", npmField),
+        buatInput("Jenis Surat", jenisSuratCombo),
+        detailInput,
+        buatInput("Keperluan", keperluanArea)
+);
 
         jenisSuratCombo.setOnAction(event ->
                 perbaruiInputTambahan(detailLabel)
