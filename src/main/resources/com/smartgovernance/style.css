@@ -155,3 +155,16 @@
     -fx-font-size: 12px;
     -fx-text-fill: black;
 }
+
+.search-field {
+    -fx-background-color: white;
+    -fx-border-color: #999999;
+    -fx-border-radius: 0;
+    -fx-background-radius: 0;
+    -fx-padding: 7;
+    -fx-font-size: 12px;
+}
+
+.search-field:focused {
+    -fx-border-color: black;
+}
