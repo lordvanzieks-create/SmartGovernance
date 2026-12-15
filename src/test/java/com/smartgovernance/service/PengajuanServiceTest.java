@@ -116,4 +116,27 @@ class PengajuanServiceTest {
                 "Magang", "PT Contoh"
         ));
     }
+    @Test
+    void templateSuratAktifKuliahMemuatIdentitasDanSemester() {
+        PengajuanSurat surat = service.buatPengajuan(
+                "Ani", "2517052002", PengajuanService.JENIS_AKTIF_KULIAH,
+                "Beasiswa", "6"
+        );
+        String isi = surat.buatIsiSurat();
+        assertTrue(isi.contains("SURAT KETERANGAN AKTIF KULIAH"));
+        assertTrue(isi.contains("Ani"));
+        assertTrue(isi.contains("Semester: 6"));
+    }
+
+    @Test
+    void templateSuratMagangMemuatInstansiTujuan() {
+        PengajuanSurat surat = service.buatPengajuan(
+                "Budi", "2517052001", PengajuanService.JENIS_PENGANTAR_MAGANG,
+                "Praktik kerja", "PT Contoh"
+        );
+        assertTrue(surat.buatIsiSurat().contains("PT Contoh"));
+        assertEquals(surat.buatIsiSurat(),
+                ((com.smartgovernance.model.DapatDicetak) surat).ekspor());
+    }
+
 }

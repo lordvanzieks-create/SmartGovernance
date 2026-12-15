@@ -1,42 +1,50 @@
-# Checklist Debugging dan Code Review
+# Checklist Debugging dan Pengujian Smart Governance
 
-Dokumen ini disiapkan untuk mencatat verifikasi akhir di NetBeans. Centang setiap item setelah benar-benar dilakukan pada komputer pengembang.
+Dokumen ini digunakan untuk mencatat pengujian akhir di NetBeans atau IDE Java lain. Centang item setelah benar-benar dilakukan pada komputer penguji.
 
 ## Code Review
 
-- [ ] Nama class, method, dan variabel sudah menjelaskan fungsinya.
 - [ ] View hanya mengatur antarmuka dan tidak menjalankan aturan bisnis.
 - [ ] Controller menghubungkan event pada View dengan aturan bisnis.
 - [ ] Validasi input dilakukan sebelum data dibuat atau diubah.
-- [ ] Tidak ada method, variabel, atau import yang tidak digunakan.
-- [ ] Tidak ada duplikasi logika validasi atau pembuatan model.
-- [ ] Konstanta digunakan untuk pilihan jenis surat dan status.
+- [ ] Data dan riwayat disimpan melalui `DataStore`.
+- [ ] Nomor pengajuan berikutnya disesuaikan dengan data yang sudah tersimpan.
 
-## Debugging di NetBeans
+## Pengujian Fitur Utama
 
-- [ ] Jalankan program dengan **Debug Project**.
-- [ ] Pasang breakpoint pada `PengajuanController.prosesPengajuan()`.
-- [ ] Gunakan **Step Over** untuk mengikuti proses tambah pengajuan.
-- [ ] Periksa nilai nama, NPM, jenis surat, detail, dan keperluan di panel Variables.
-- [ ] Uji input kosong, NPM bukan angka, dan semester di luar rentang.
-- [ ] Periksa proses edit agar nomor pengajuan dan status lama tetap sama.
-- [ ] Periksa proses pembaruan status dan penghapusan data.
+- [ ] Tambah Surat Keterangan Aktif Kuliah.
+- [ ] Tambah Surat Pengantar Magang.
+- [ ] Uji input kosong, NPM bukan angka, dan semester di luar rentang 1–14.
+- [ ] Cari data berdasarkan nomor, nama, NPM, jenis surat, detail, keperluan, atau status.
+- [ ] Edit data dan pastikan nomor, status, serta tanggal awal pengajuan tetap.
+- [ ] Ubah status dari Menunggu Verifikasi ke Diproses, Disetujui, atau Ditolak.
+- [ ] Hapus data dengan konfirmasi dan pastikan data serta riwayat terkait ikut terhapus.
+- [ ] Pilih pengajuan dan buka halaman Preview Surat.
+- [ ] Simpan preview sebagai berkas `.txt`.
+- [ ] Buka Dashboard Statistik dan pastikan grafik berubah setelah data berubah.
+
+## Pengujian Halaman Tambahan
+
+- [ ] Buka Panduan & Persyaratan.
+- [ ] Pastikan kedua jenis surat, kolom wajib, rentang semester, tahapan, dan arti status ditampilkan.
+- [ ] Buka Riwayat & Arsip.
+- [ ] Ubah status salah satu pengajuan menjadi Disetujui dan pastikan masuk arsip.
+- [ ] Ubah status pengajuan lain menjadi Ditolak dan pastikan masuk arsip.
+- [ ] Gunakan filter status dan pencarian arsip.
+- [ ] Pastikan tabel riwayat mencatat pembuatan, perubahan data, dan perubahan status.
+
+## Pengujian Penyimpanan Lokal
+
+- [ ] Buat pengajuan dan tutup aplikasi.
+- [ ] Jalankan kembali aplikasi dan pastikan data masih tampil.
+- [ ] Pastikan riwayat aktivitas tetap tampil setelah aplikasi dibuka kembali.
+- [ ] Tambah pengajuan baru dan pastikan nomor tidak mengulang nomor sebelumnya.
+- [ ] Periksa folder `%USERPROFILE%\\.smartgovernance\\data` pada Windows.
 
 ## Unit Test
 
 - [ ] Jalankan `mvn test` atau **Test Project** dari NetBeans.
-- [ ] Pastikan seluruh test pada `PengajuanServiceTest` berstatus Passed.
-- [ ] Simpan screenshot hasil pengujian dari NetBeans.
+- [ ] Pastikan `PengajuanServiceTest` dan `DataStoreTest` berstatus Passed.
+- [ ] Simpan screenshot hasil pengujian.
 
-## Pengujian GUI
-
-- [ ] Tambah Surat Keterangan Aktif Kuliah.
-- [ ] Tambah Surat Pengantar Magang.
-- [ ] Cari data berdasarkan nama, NPM, atau nomor pengajuan.
-- [ ] Urutkan data dengan klik judul kolom tabel.
-- [ ] Edit data dan pastikan nomor serta status tetap.
-- [ ] Ubah status pengajuan.
-- [ ] Hapus data dengan konfirmasi.
-- [ ] Simpan screenshot tampilan aplikasi.
-
-**Catatan:** Checklist ini belum otomatis membuktikan proses Debugging atau GUI sudah dijalankan. Isi centang setelah pengujian dilakukan di NetBeans.
+**Catatan:** Checklist ini tidak otomatis membuktikan pengujian GUI sudah dijalankan. Isi centang setelah langkah tersebut benar-benar dilakukan.

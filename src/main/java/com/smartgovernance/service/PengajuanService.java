@@ -4,6 +4,10 @@ import com.smartgovernance.model.PengajuanSurat;
 import com.smartgovernance.model.SuratAktifKuliah;
 import com.smartgovernance.model.SuratPengantarMagang;
 import java.util.Locale;
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.Set;
 
 /**
@@ -81,7 +85,27 @@ public class PengajuanService {
         validasiData(namaMahasiswa, npm, jenisSurat, keperluan, detail);
         return buatObjek(dataLama.getNomorPengajuan(), namaMahasiswa.trim(),
                 npm.trim(), jenisSurat, keperluan.trim(), detail.trim(),
-                dataLama.getStatus());
+                dataLama.getStatus(), dataLama.getTanggalPengajuan());
+    }
+
+    /** Memulihkan data dari penyimpanan lokal tanpa mengubah nomor dan tanggalnya. */
+    public PengajuanSurat pulihkanPengajuan(String nomor, String nama, String npm,
+            String jenis, String keperluan, String detail, String status,
+            LocalDateTime tanggal) {
+        return buatObjek(nomor, nama, npm, jenis, keperluan, detail, status, tanggal);
+    }
+
+    /** Menyesuaikan nomor otomatis agar tidak bertabrakan dengan data tersimpan. */
+    public void sinkronkanNomorBerikutnya(Collection<PengajuanSurat> data) {
+        int terbesar = 0;
+        Pattern pola = Pattern.compile("SURAT-(\\d+)");
+        for (PengajuanSurat item : data) {
+            Matcher matcher = pola.matcher(item.getNomorPengajuan());
+            if (matcher.matches()) {
+                terbesar = Math.max(terbesar, Integer.parseInt(matcher.group(1)));
+            }
+        }
+        nomorBerikutnya = terbesar + 1;
     }
 
     /**
@@ -141,14 +165,21 @@ public class PengajuanService {
 
     private PengajuanSurat buatObjek(String nomor, String nama, String npm,
             String jenis, String keperluan, String detail, String status) {
-        PengajuanSurat hasil;
+        return buatObjek(nomor, nama, npm, jenis, keperluan, detail,
+                status, LocalDateTime.now());
+    }
+
+    private PengajuanSurat buatObjek(String nomor, String nama, String npm,
+            String jenis, String keperluan, String detail, String status,
+            LocalDateTime tanggal) {
         if (JENIS_AKTIF_KULIAH.equals(jenis)) {
-            hasil = new SuratAktifKuliah(nomor, nama, npm, keperluan,
-                    Integer.parseInt(detail));
-        } else {
-            hasil = new SuratPengantarMagang(nomor, nama, npm, keperluan, detail);
+            return new SuratAktifKuliah(nomor, nama, npm, keperluan,
+                    Integer.parseInt(detail), status, tanggal);
         }
-        hasil.setStatus(status);
-        return hasil;
+        if (JENIS_PENGANTAR_MAGANG.equals(jenis)) {
+            return new SuratPengantarMagang(nomor, nama, npm, keperluan,
+                    detail, status, tanggal);
+        }
+        throw new IllegalArgumentException("Jenis surat tidak tersedia.");
     }
 }

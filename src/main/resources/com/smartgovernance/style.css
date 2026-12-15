@@ -168,3 +168,67 @@
 .search-field:focused {
     -fx-border-color: black;
 }
+
+.nav-button {
+    -fx-background-color: white;
+    -fx-text-fill: black;
+    -fx-border-color: #999999;
+    -fx-border-radius: 0;
+    -fx-background-radius: 0;
+    -fx-padding: 7 10 7 10;
+}
+
+.nav-button:hover {
+    -fx-background-color: #eeeeee;
+}
+
+.nav-button.nav-active {
+    -fx-background-color: #222222;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-border-color: #222222;
+}
+
+.guide-intro {
+    -fx-font-size: 12px;
+    -fx-text-fill: #444444;
+}
+
+.guide-card-title, .subsection-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #222222;
+}
+
+.guide-card-subtitle {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #333333;
+}
+
+.guide-card-body {
+    -fx-font-size: 12px;
+    -fx-text-fill: #333333;
+    -fx-line-spacing: 4px;
+}
+
+.guide-note {
+    -fx-background-color: #f3f3f3;
+    -fx-padding: 10;
+    -fx-font-size: 11px;
+    -fx-text-fill: #444444;
+}
+
+.guide-scroll {
+    -fx-background-color: transparent;
+    -fx-background: white;
+    -fx-border-color: transparent;
+}
+
+.guide-scroll > .viewport {
+    -fx-background-color: white;
+}
+
+.subsection-title {
+    -fx-padding: 5 0 0 0;
+}

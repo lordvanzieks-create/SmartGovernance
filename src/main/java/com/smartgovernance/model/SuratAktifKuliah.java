@@ -1,10 +1,12 @@
 package com.smartgovernance.model;
 
+import java.time.LocalDateTime;
+
 /**
  * Model pengajuan Surat Keterangan Aktif Kuliah.
  * Kelas ini mewarisi informasi umum dari PengajuanSurat.
  */
-public class SuratAktifKuliah extends PengajuanSurat {
+public class SuratAktifKuliah extends PengajuanSurat implements DapatDicetak {
 
     private int semester;
 
@@ -19,8 +21,16 @@ public class SuratAktifKuliah extends PengajuanSurat {
      */
     public SuratAktifKuliah(String nomorPengajuan, String namaMahasiswa,
             String npm, String keperluan, int semester) {
+        this(nomorPengajuan, namaMahasiswa, npm, keperluan, semester,
+                STATUS_MENUNGGU, LocalDateTime.now());
+    }
+
+    /** Konstruktor untuk memulihkan data tersimpan dengan tanggal dan status asli. */
+    public SuratAktifKuliah(String nomorPengajuan, String namaMahasiswa,
+            String npm, String keperluan, int semester, String status,
+            LocalDateTime tanggalPengajuan) {
         super(nomorPengajuan, namaMahasiswa, npm,
-                JENIS_AKTIF_KULIAH, keperluan, STATUS_MENUNGGU);
+                JENIS_AKTIF_KULIAH, keperluan, status, tanggalPengajuan);
         this.semester = semester;
     }
 
@@ -50,5 +60,24 @@ public class SuratAktifKuliah extends PengajuanSurat {
     @Override
     public String getNilaiDetail() {
         return String.valueOf(semester);
+    }
+
+    /** Template surat keterangan aktif kuliah. */
+    @Override
+    public String buatIsiSurat() {
+        return "SURAT KETERANGAN AKTIF KULIAH\\n"
+                + "Nomor: " + getNomorPengajuan() + "\\n\\n"
+                + "Dengan ini menerangkan bahwa mahasiswa berikut:\\n"
+                + "Nama: " + getNamaMahasiswa() + "\\n"
+                + "NPM: " + getNpm() + "\\n"
+                + "Semester: " + semester + "\\n"
+                + "Keperluan: " + getKeperluan() + "\\n\\n"
+                + "Surat ini dibuat untuk dipergunakan sebagaimana mestinya.\\n"
+                + "Status Pengajuan: " + getStatus();
+    }
+
+    @Override
+    public String ekspor() {
+        return buatIsiSurat();
     }
 }

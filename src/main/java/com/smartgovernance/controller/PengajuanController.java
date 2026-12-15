@@ -1,9 +1,13 @@
 package com.smartgovernance.controller;
 
 import com.smartgovernance.model.PengajuanSurat;
+import com.smartgovernance.model.RiwayatStatus;
 import com.smartgovernance.service.PengajuanService;
+import com.smartgovernance.service.DataStore;
 import com.smartgovernance.view.MainView;
 import java.util.Locale;
+import java.io.IOException;
+import java.time.LocalDateTime;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -19,6 +23,9 @@ public class PengajuanController {
     private final MainView view;
     private final PengajuanService pengajuanService;
     private final ObservableList<PengajuanSurat> daftarPengajuan;
+    private final ObservableList<RiwayatStatus> daftarRiwayat;
+    private final DataStore dataStore;
+    private FilteredList<PengajuanSurat> dataArsipTerfilter;
     private PengajuanSurat pengajuanSedangDiedit;
 
     /**
@@ -33,15 +40,32 @@ public class PengajuanController {
         this.view = view;
         this.pengajuanService = new PengajuanService();
         this.daftarPengajuan = FXCollections.observableArrayList();
+        this.daftarRiwayat = FXCollections.observableArrayList();
+        this.dataStore = new DataStore();
     }
 
     /**
      * Mengatur data tabel dan memasang seluruh event handler antarmuka.
      */
     public void initialize() {
+        muatDataTersimpan();
         aturDataTabel();
+        aturDataArsip();
         aturEventHandler();
         perbaruiRingkasan();
+    }
+
+    private void muatDataTersimpan() {
+        try {
+            DataStore.DataSnapshot snapshot = dataStore.muat();
+            daftarPengajuan.setAll(snapshot.pengajuan());
+            daftarRiwayat.setAll(snapshot.riwayat());
+            pengajuanService.sinkronkanNomorBerikutnya(daftarPengajuan);
+        } catch (IOException exception) {
+            view.tampilkanPesan(Alert.AlertType.ERROR, "Data Tidak Dapat Dibaca",
+                    "Penyimpanan lokal tidak berhasil dimuat.",
+                    exception.getMessage() + "\nLokasi data: " + dataStore.getFolderData());
+        }
     }
 
     private void aturDataTabel() {
@@ -58,6 +82,51 @@ public class PengajuanController {
         );
     }
 
+    private void aturDataArsip() {
+        dataArsipTerfilter = new FilteredList<>(daftarPengajuan, data -> true);
+        SortedList<PengajuanSurat> dataTersortir = new SortedList<>(dataArsipTerfilter);
+        dataTersortir.comparatorProperty().bind(view.getTabelArsip().comparatorProperty());
+        view.getTabelArsip().setItems(dataTersortir);
+        view.getTabelRiwayat().setItems(daftarRiwayat);
+        terapkanFilterArsip();
+    }
+
+    private void terapkanFilterArsip() {
+        if (dataArsipTerfilter == null) return;
+        String status = view.getFilterArsipCombo().getValue();
+        String kataKunci = view.getPencarianArsipField().getText();
+        String cari = kataKunci == null ? "" : kataKunci.trim().toLowerCase(Locale.ROOT);
+        dataArsipTerfilter.setPredicate(data -> {
+            boolean selesai = PengajuanService.STATUS_DISETUJUI.equals(data.getStatus())
+                    || PengajuanService.STATUS_DITOLAK.equals(data.getStatus());
+            boolean cocokStatus = status == null || "Semua".equals(status)
+                    || status.equals(data.getStatus());
+            boolean cocokTeks = cari.isEmpty()
+                    || cocok(data.getNomorPengajuan(), cari)
+                    || cocok(data.getNamaMahasiswa(), cari)
+                    || cocok(data.getNpm(), cari)
+                    || cocok(data.getJenisSurat(), cari);
+            return selesai && cocokStatus && cocokTeks;
+        });
+    }
+
+    private void catatAktivitas(PengajuanSurat data, String statusLama,
+            String statusBaru, String keterangan) {
+        daftarRiwayat.add(0, new RiwayatStatus(data.getNomorPengajuan(),
+                data.getNamaMahasiswa(), LocalDateTime.now(), statusLama,
+                statusBaru, keterangan));
+    }
+
+    private void simpanData() {
+        try {
+            dataStore.simpan(daftarPengajuan, daftarRiwayat);
+        } catch (IOException exception) {
+            view.tampilkanPesan(Alert.AlertType.ERROR, "Gagal Menyimpan Data",
+                    "Perubahan hanya tersimpan selama aplikasi berjalan.",
+                    exception.getMessage() + "\nLokasi data: " + dataStore.getFolderData());
+        }
+    }
+
     private void aturEventHandler() {
         view.getAjukanButton().setOnAction(event -> prosesPengajuan());
         view.getResetButton().setOnAction(event -> resetForm());
@@ -65,12 +134,25 @@ public class PengajuanController {
         view.getEditButton().setOnAction(event -> mulaiEditPengajuan());
         view.getHapusButton().setOnAction(event -> hapusPengajuan());
         view.getJenisSuratCombo().setOnAction(event -> view.perbaruiInputTambahan());
+        view.getNavFormButton().setOnAction(event -> view.tampilkanHalamanForm());
+        view.getNavTabelButton().setOnAction(event -> view.tampilkanHalamanTabel());
+        view.getNavPreviewButton().setOnAction(event -> tampilkanPreviewTerpilih());
+        view.getNavStatistikButton().setOnAction(event -> view.tampilkanHalamanStatistik());
+        view.getNavPanduanButton().setOnAction(event -> view.tampilkanHalamanPanduan());
+        view.getNavArsipButton().setOnAction(event -> view.tampilkanHalamanArsip());
+        view.getFilterArsipCombo().setOnAction(event -> terapkanFilterArsip());
+        view.getPencarianArsipField().textProperty().addListener(
+                (observable, nilaiLama, nilaiBaru) -> terapkanFilterArsip());
+        view.getSimpanSuratButton().setOnAction(event -> view.simpanPreview());
 
         view.getTabelPengajuan().getSelectionModel().selectedItemProperty().addListener(
                 (observable, dataLama, dataBaru) -> {
                     view.getStatusCombo().setValue(
                             dataBaru == null ? null : dataBaru.getStatus()
                     );
+                    if (dataBaru != null) {
+                        view.tampilkanPreview(dataBaru.buatIsiSurat());
+                    }
                 }
         );
     }
@@ -106,12 +188,16 @@ public class PengajuanController {
         String keperluan = view.getKeperluanArea().getText();
         String detail = view.getDetailField().getText();
 
+        boolean modeEdit = pengajuanSedangDiedit != null;
+
         try {
-            if (pengajuanSedangDiedit == null) {
+            if (!modeEdit) {
                 PengajuanSurat suratBaru = pengajuanService.buatPengajuan(
                         nama, npm, jenis, keperluan, detail
                 );
                 daftarPengajuan.add(suratBaru);
+                catatAktivitas(suratBaru, "-", suratBaru.getStatus(), "Pengajuan dibuat");
+                simpanData();
                 view.tampilkanPesan(
                         Alert.AlertType.INFORMATION,
                         "Berhasil",
@@ -131,6 +217,9 @@ public class PengajuanController {
                         pengajuanSedangDiedit, nama, npm, jenis, keperluan, detail
                 );
                 daftarPengajuan.set(indeks, dataBaru);
+                catatAktivitas(dataBaru, dataBaru.getStatus(), dataBaru.getStatus(),
+                        "Data pengajuan diperbarui");
+                simpanData();
                 view.tampilkanPesan(
                         Alert.AlertType.INFORMATION,
                         "Berhasil",
@@ -142,6 +231,9 @@ public class PengajuanController {
 
             resetForm();
             perbaruiRingkasan();
+            if (modeEdit) {
+                view.tampilkanHalamanTabel();
+            }
         } catch (IllegalArgumentException exception) {
             view.tampilkanPesan(
                     Alert.AlertType.WARNING,
@@ -165,6 +257,7 @@ public class PengajuanController {
         pengajuanSedangDiedit = terpilih;
         view.isiForm(terpilih);
         view.aturModeEdit(true);
+        view.tampilkanHalamanForm();
         view.getNamaField().requestFocus();
     }
 
@@ -173,7 +266,13 @@ public class PengajuanController {
                 .getSelectionModel().getSelectedItem();
 
         try {
-            pengajuanService.perbaruiStatus(terpilih, view.getStatusCombo().getValue());
+            String statusLama = terpilih == null ? null : terpilih.getStatus();
+            String statusBaru = view.getStatusCombo().getValue();
+            pengajuanService.perbaruiStatus(terpilih, statusBaru);
+            if (!statusLama.equals(statusBaru)) {
+                catatAktivitas(terpilih, statusLama, statusBaru, "Status pengajuan diperbarui");
+                simpanData();
+            }
             view.getTabelPengajuan().refresh();
             perbaruiRingkasan();
             view.tampilkanPesan(
@@ -204,6 +303,9 @@ public class PengajuanController {
         }
 
         daftarPengajuan.remove(terpilih);
+        daftarRiwayat.removeIf(item -> item.getNomorPengajuan()
+                .equals(terpilih.getNomorPengajuan()));
+        simpanData();
         if (pengajuanSedangDiedit == terpilih) {
             resetForm();
         }
@@ -219,7 +321,21 @@ public class PengajuanController {
         view.getNamaField().requestFocus();
     }
 
+    private void tampilkanPreviewTerpilih() {
+        PengajuanSurat terpilih = view.getTabelPengajuan()
+                .getSelectionModel().getSelectedItem();
+        if (terpilih == null) {
+            view.tampilkanPesan(Alert.AlertType.WARNING, "Data Belum Dipilih",
+                    "Pilih pengajuan terlebih dahulu.",
+                    "Buka halaman Pelacakan dan pilih salah satu baris.");
+            return;
+        }
+        view.tampilkanPreview(terpilih.buatIsiSurat());
+        view.tampilkanHalamanPreview();
+    }
+
     private void perbaruiRingkasan() {
+        view.perbaruiStatistik(daftarPengajuan);
         long menunggu = daftarPengajuan.stream()
                 .filter(surat -> PengajuanService.STATUS_MENUNGGU.equals(surat.getStatus()))
                 .count();
@@ -227,6 +343,11 @@ public class PengajuanController {
                 .filter(surat -> PengajuanService.STATUS_DISETUJUI.equals(surat.getStatus()))
                 .count();
         view.perbaruiRingkasan(daftarPengajuan.size(), menunggu, disetujui);
+        if (dataArsipTerfilter != null) {
+            terapkanFilterArsip();
+            view.getTabelArsip().refresh();
+            view.getTabelRiwayat().refresh();
+        }
     }
 
     private void tampilkanPeringatan(String header, String pesan) {
